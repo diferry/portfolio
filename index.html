@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Portfólio Power BI · Alessandro Ferreira</title>
+<meta name="description" content="Cases de Business Intelligence em Power BI: Financeiro, Compras, Food Service, People Analytics, Clientes RFV e Cohort, Mobilidade e Mobile.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Portfólio Power BI · Alessandro Ferreira">
+<meta property="og:description" content="Cases de BI em Power BI. Toque para abrir em tela cheia.">
+<meta name="theme-color" content="#040b14">
+<style>
+  /* Mesma técnica do foodservice-mobile, para relatórios em paisagem (16:9):
+     o iframe é mais alto que a janela (a barra do Power BI fica fora da área visível)
+     e a tela cheia é pedida dentro do clique. */
+  :root {
+    --barra: 61px;   /* barra do Power BI no rodapé: 24 (zoom) + 37 (logo). Ajuste fino: ?barra=NN */
+    --lp: 16;        /* proporção da página do relatório: largura (1280) */
+    --ap: 9;         /* proporção da página do relatório: altura (720) */
+    --fundo: #040b14;
+    --faixa: 0px;    /* faixa do botão Fechar: só existe onde não há tela cheia (iPhone) */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); font-family: "Segoe UI", system-ui, sans-serif; color: #E8EEF5; }
+
+  #inicio { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center;
+            background: radial-gradient(520px 400px at 50% 28%, rgba(42,117,184,.42), transparent 66%), var(--fundo); }
+  #inicio .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8AD4FF; font-weight: 600; }
+  #inicio h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 300; }
+  #inicio h1 b { font-weight: 800; color: #8AD4FF; }
+  #inicio p { margin: 0; max-width: 420px; font-size: 15px; line-height: 1.45; color: #C5D2E0; }
+  #inicio small { font-size: 12px; line-height: 1.5; color: #8FA3B8; max-width: 420px; }
+  .botao { height: 56px; padding: 0 36px; margin-top: 8px; box-shadow: 0 0 28px rgba(138,212,255,.45);
+           font: 600 17px "Segoe UI", system-ui, sans-serif; border: 0; border-radius: 14px;
+           background: linear-gradient(135deg, #8AD4FF, #5AAEEB); color: #04121f; cursor: pointer; text-decoration: none;
+           display: inline-flex; align-items: center; justify-content: center; }
+  #lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; width: min(640px, 100%); margin-top: 10px; }
+  #lista a { display: block; padding: 16px 14px; border: 1px solid rgba(138,212,255,.25); border-radius: 12px; color: #E8EEF5; text-decoration: none;
+             background: rgba(7,18,31,.7); font-weight: 600; }
+  #lista a span { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: #8FA3B8; }
+  #lista a:hover { border-color: #8AD4FF; }
+  #voltar { font-size: 13px; color: #8FA3B8; }
+
+  #tela { display: none; position: fixed; inset: 0; background: var(--fundo); place-items: center; }
+  #tela.ativa { display: grid; }
+
+  /* Janela visível: mantém a proporção do relatório e corta o que passar */
+  .janela { position: relative; overflow: hidden;
+            width:  min(100vw, calc(100vh * var(--lp) / var(--ap)));
+            height: min(100vh, calc(100vw * var(--ap) / var(--lp)));
+            width:  min(100vw, calc((100dvh - var(--faixa)) * var(--lp) / var(--ap)));
+            height: min(100dvh - var(--faixa), calc(100vw * var(--ap) / var(--lp))); }
+  /* O iframe é mais alto que a janela: a barra fica fora da área visível */
+  .janela iframe { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% + var(--barra)); border: 0; display: block; }
+
+  #capa { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fundo); color: #8FA3B8; transition: opacity .4s; }
+  #capa.oculta { opacity: 0; pointer-events: none; }
+
+  #fechar { display: none; position: fixed; left: 0; right: 0; top: 0; height: 44px; border: 0; border-bottom: 1px solid rgba(138,212,255,.2);
+            background: #07121f; color: #8AD4FF; font: 600 15px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  #tela.semcheia { --faixa: 44px; align-items: end; }
+  #tela.semcheia #fechar { display: block; }
+</style>
+</head>
+<body>
+<div id="inicio"></div>
+
+<div id="tela">
+  <div class="janela">
+    <iframe id="relatorio" title="Relatório Power BI" allowfullscreen referrerpolicy="no-referrer"></iframe>
+    <div id="capa">Carregando…</div>
+  </div>
+  <button id="fechar">× Fechar</button>
+</div>
+
+<script>
+  // Cases: link público (Publicar na Web), página inicial e proporção da página (largura, altura).
+  const PBI = 'https://app.powerbi.com/view?r=';
+  const CASOS = {
+    financeiro:   { titulo: 'Financeiro',            sub: 'DRE, filiais, fluxo de caixa e capital de giro',
+                    link: PBI + 'eyJrIjoiNjU5MGYwZTctMzk0ZC00ZGNlLTg5N2ItNzFkZDllZjEwZTdhIiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: 'fin1capa000000000001' },
+    compras:      { titulo: 'Compras e Suprimentos', sub: 'Compras, estoque e sugestão de compra',
+                    link: PBI + 'eyJrIjoiNGE3YWI4YmQtMzI3OC00OTQ5LWE3N2UtZTg5ODZmZjQ0MTE2IiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: 'pe0capa000000000001' },
+    foodservice:  { titulo: 'Food Service',          sub: 'Vendas, lojas, canais e clientes',
+                    link: PBI + 'eyJrIjoiYTJlOGVhYTctMGU1Yi00NTMyLThhNTEtMTc4N2M2MGRmMTAzIiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: 'fs1capa0000000000001' },
+    people:       { titulo: 'People Analytics',      sub: 'Indicadores de pessoas',
+                    link: PBI + 'eyJrIjoiNGVlZWU1NjEtM2QwZi00YmI0LTgxZTctMjk2ZDg2N2Y3OTE0IiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: 'pa1capa0000000000001' },
+    rfv:          { titulo: 'Clientes · RFV e Cohort', sub: 'Segmentação RFV, cohort e retenção de clientes',
+                    link: PBI + 'eyJrIjoiNGIyNGFmOTktMmQ5NS00YzhmLTkwZmQtYTc2NjZiMjU5NDllIiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: '' },
+    mobilidade:   { titulo: 'Mobilidade',            sub: 'Transporte de passageiros',
+                    link: PBI + 'eyJrIjoiYmFkMjA2NGItYmFiNy00M2VjLWFkNTYtNDcyZTgwNjczNzJiIiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9', pagina: 'mb1capa0000000000001' },
+  };
+  const MOBILE = { titulo: 'Mobile', sub: 'Food Service no celular', url: 'https://diferry.github.io/foodservice-mobile/' };
+  const ESPERA_CAPA = 4000;   // tempo extra da capa depois que o iframe carrega (ms)
+
+  const parametros = new URLSearchParams(location.search);
+  const inicio = document.getElementById('inicio');
+  const tela   = document.getElementById('tela');
+  const quadro = document.getElementById('relatorio');
+  const capa   = document.getElementById('capa');
+  if (parametros.get('barra')) document.documentElement.style.setProperty('--barra', parametros.get('barra') + 'px');
+
+  const chave = (parametros.get('c') || '').toLowerCase();
+  const caso = CASOS[chave];
+
+  if (caso) {
+    if (caso.lp) document.documentElement.style.setProperty('--lp', caso.lp);
+    if (caso.ap) document.documentElement.style.setProperty('--ap', caso.ap);
+    document.title = caso.titulo + ' · Portfólio Power BI';
+    inicio.innerHTML = `
+      <span class="tag">Portfólio Power BI · Alessandro Ferreira</span>
+      <h1>Case<br><b>${caso.titulo}</b></h1>
+      <p>${caso.sub}.</p>
+      <button class="botao" id="abrir">Abrir o relatório</button>
+      <small>Abre em tela cheia e leva alguns segundos para carregar.<br>Navegue pelos botões do próprio relatório. Esc ou voltar para sair. Dados de demonstração.</small>
+      <a id="voltar" href="./">Ver todos os cases</a>`;
+    document.getElementById('abrir').addEventListener('click', abrir);
+  } else {
+    inicio.innerHTML = `
+      <span class="tag">Alessandro Ferreira · Business Intelligence</span>
+      <h1>Portfólio<br><b>Power BI</b></h1>
+      <p>Cases com dados de demonstração. Cada um abre em tela cheia.</p>
+      <div id="lista">
+        ${Object.entries(CASOS).map(([k, c]) => `<a href="?c=${k}">${c.titulo}<span>${c.sub}</span></a>`).join('')}
+        <a href="${MOBILE.url}">${MOBILE.titulo}<span>${MOBILE.sub}</span></a>
+      </div>`;
+  }
+
+  function montarUrl() {
+    const url = new URL(parametros.get('u') || caso.link);
+    if (caso.pagina) url.searchParams.set('pageName', caso.pagina);
+    return url.toString();
+  }
+  function voltar() { tela.classList.remove('ativa'); inicio.style.display = ''; }
+
+  async function abrir() {
+    inicio.style.display = 'none';
+    tela.classList.add('ativa');
+    if (!quadro.src) {
+      quadro.title = caso.titulo + ' · Power BI';
+      quadro.addEventListener('load', () => setTimeout(() => capa.classList.add('oculta'), ESPERA_CAPA), { once: true });
+      quadro.src = montarUrl();
+    }
+    // Tela cheia só funciona dentro do clique do usuário. No iPhone não existe: o relatório ocupa a janela toda.
+    try {
+      await tela.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    } catch {
+      tela.classList.add('semcheia');
+    }
+  }
+
+  document.getElementById('fechar').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else voltar();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) voltar(); });
+</script>
+</body>
+</html>
