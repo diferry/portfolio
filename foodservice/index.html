@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BI Food Service · Alessandro Ferreira</title>
+<meta name="description" content="Vendas, lojas, canais, cardápio e clientes de uma rede de food service.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BI Food Service · Portfólio Power BI">
+<meta property="og:description" content="Vendas, lojas, canais, cardápio e clientes de uma rede de food service. Toque para abrir em tela cheia.">
+<meta name="theme-color" content="#040b14">
+<style>
+  /* Mesma técnica do foodservice-mobile, para relatório em paisagem (16:9):
+     o iframe é mais alto que a janela (corta a barra do Power BI) e a tela cheia é pedida dentro do clique. */
+  :root {
+    --barra: 61px;   /* barra do Power BI: 24 (zoom) + 37 (logo). Ajuste fino: ?barra=NN */
+    --lp: 16;        /* proporção da página do relatório: largura (1280) */
+    --ap: 9;         /* proporção da página do relatório: altura (720) */
+    --fundo: #040b14;
+    --faixa: 0px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); font-family: "Segoe UI", system-ui, sans-serif; color: #E8EEF5; }
+  #inicio { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center;
+            background: radial-gradient(460px 380px at 50% 30%, rgba(42,117,184,.42), transparent 66%), var(--fundo); }
+  #inicio span { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8AD4FF; font-weight: 600; }
+  #inicio h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 300; }
+  #inicio h1 b { font-weight: 800; color: #8AD4FF; }
+  #inicio p { margin: 0; max-width: 360px; font-size: 15px; line-height: 1.45; color: #C5D2E0; }
+  #inicio small { font-size: 12px; line-height: 1.5; color: #8FA3B8; max-width: 360px; }
+  #abrir { height: 56px; padding: 0 36px; margin-top: 8px; box-shadow: 0 0 28px rgba(138,212,255,.45);
+           font: 600 17px "Segoe UI", system-ui, sans-serif; border: 0; border-radius: 14px;
+           background: linear-gradient(135deg, #8AD4FF, #5AAEEB); color: #04121f; cursor: pointer; }
+  #tela { display: none; position: fixed; inset: 0; background: var(--fundo); place-items: center; }
+  #tela.ativa { display: grid; }
+  .janela { position: relative; overflow: hidden;
+            width:  min(100vw, calc(100vh * var(--lp) / var(--ap)));
+            height: min(100vh, calc(100vw * var(--ap) / var(--lp)));
+            width:  min(100vw, calc((100dvh - var(--faixa)) * var(--lp) / var(--ap)));
+            height: min(100dvh - var(--faixa), calc(100vw * var(--ap) / var(--lp))); }
+  .janela iframe { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% + var(--barra)); border: 0; display: block; }
+  #capa { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fundo); color: #8FA3B8; transition: opacity .4s; }
+  #capa.oculta { opacity: 0; pointer-events: none; }
+  #fechar { display: none; position: fixed; left: 0; right: 0; top: 0; height: 44px; border: 0; border-bottom: 1px solid rgba(138,212,255,.2);
+            background: #07121f; color: #8AD4FF; font: 600 15px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  #tela.semcheia { --faixa: 44px; align-items: end; }
+  #tela.semcheia #fechar { display: block; }
+</style>
+</head>
+<body>
+<div id="inicio">
+  <span>BI Food Service</span>
+  <h1>Vendas, cardápio,<br><b>operação e clientes</b></h1>
+  <p>Vendas, lojas, canais, cardápio e clientes de uma rede de food service.</p>
+  <button id="abrir">Abrir o painel</button>
+  <small>Abre em tela cheia e leva alguns segundos para carregar.<br>Navegue pelos botões do próprio painel. Dados de demonstração.</small>
+</div>
+<div id="tela">
+  <div class="janela">
+    <iframe id="relatorio" title="BI Food Service" allowfullscreen referrerpolicy="no-referrer"></iframe>
+    <div id="capa">Carregando…</div>
+  </div>
+  <button id="fechar">× Fechar</button>
+</div>
+<script>
+  const LINK_PUBLICO = 'https://app.powerbi.com/view?r=eyJrIjoiYTJlOGVhYTctMGU1Yi00NTMyLThhNTEtMTc4N2M2MGRmMTAzIiwidCI6IjA1ZDRmYmVjLThkYmItNGQyZi1iZTJiLTlhODlhODNjZjljNSJ9';
+  const PAGINA = 'fs1capa0000000000001';
+  const ESPERA_CAPA = 4000;
+  const parametros = new URLSearchParams(location.search);
+  const tela = document.getElementById('tela');
+  const inicio = document.getElementById('inicio');
+  const quadro = document.getElementById('relatorio');
+  const capa = document.getElementById('capa');
+  if (parametros.get('barra')) document.documentElement.style.setProperty('--barra', parametros.get('barra') + 'px');
+  function montarUrl() {
+    const url = new URL(parametros.get('u') || LINK_PUBLICO);
+    if (PAGINA) url.searchParams.set('pageName', PAGINA);
+    return url.toString();
+  }
+  function voltar() { tela.classList.remove('ativa'); inicio.style.display = ''; }
+  document.getElementById('abrir').addEventListener('click', async () => {
+    inicio.style.display = 'none';
+    tela.classList.add('ativa');
+    if (!quadro.src) {
+      quadro.addEventListener('load', () => setTimeout(() => capa.classList.add('oculta'), ESPERA_CAPA), { once: true });
+      quadro.src = montarUrl();
+    }
+    try {
+      await tela.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    } catch {
+      tela.classList.add('semcheia');
+    }
+  });
+  document.getElementById('fechar').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else voltar();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) voltar(); });
+</script>
+</body>
+</html>
